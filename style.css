@@ -138,4 +138,21 @@ main {
     gap: 0.75rem;
     justify-content: center;
 }
+.steps-container,
+.ingredients-container {
+    display: none;
+}
+
+.steps-container.visible,
+.ingredients-container.visible {
+    display: block;
+}
+
+.step {
+    margin-left: 10px;
+}
+
+.level-1 { margin-left: 20px; }
+.level-2 { margin-left: 40px; }
+
 
