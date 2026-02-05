@@ -332,71 +332,215 @@ return {
 
 RecipeApp.init();
 
+(() => {
 
+    /* ================= STATE ================= */
 
+    const recipes = [
+        {
+            id: 1,
+            title: "Pasta",
+            description: "Italian pasta recipe",
+            ingredients: ["pasta", "salt", "cheese"]
+        },
+        {
+            id: 2,
+            title: "Fried Rice",
+            description: "Chinese rice recipe",
+            ingredients: ["rice", "oil", "vegetables"]
+        },
+        {
+            id: 3,
+            title: "Sandwich",
+            description: "Simple sandwich",
+            ingredients: ["bread", "butter", "vegetables"]
+        }
+    ];
 
+    let activeFilter = "all";
+    let activeSort = "none";
+    let searchQuery = "";
 
+    let favorites = JSON.parse(localStorage.getItem("recipeFavorites")) || [];
 
+    let debounceTimer = null;
 
+    /* ================= DOM REFERENCES ================= */
 
+    const recipeContainer = document.querySelector("#recipe-container");
+    const searchInput = document.querySelector("#search-input");
+    const clearSearchBtn = document.querySelector("#clear-search");
+    const recipeCounter = document.querySelector("#recipe-counter");
 
+    /* ================= CREATE CARD ================= */
 
+    const createRecipeCard = (recipe) => {
 
+        const isFavorite = favorites.includes(recipe.id);
 
+        return `
+        <div class="recipe-card">
+            <h3>${recipe.title}</h3>
+            <p>${recipe.description}</p>
 
+            <button 
+                class="favorite-btn"
+                data-recipe-id="${recipe.id}">
+                ${isFavorite ? "❤️" : "🤍"}
+            </button>
+        </div>
+        `;
+    };
 
+    /* ================= RENDER ================= */
 
+    const renderRecipes = (recipesList) => {
+        recipeContainer.innerHTML = recipesList
+            .map(createRecipeCard)
+            .join("");
+    };
 
+    /* ================= SEARCH ================= */
 
+    const applySearch = (recipesList, query) => {
 
+        if (!query) return recipesList;
 
+        const lowerQuery = query.toLowerCase();
 
+        return recipesList.filter(recipe => {
 
+            const titleMatch =
+                recipe.title.toLowerCase().includes(lowerQuery);
 
+            const ingredientMatch =
+                recipe.ingredients.some(ingredient =>
+                    ingredient.toLowerCase().includes(lowerQuery)
+                );
 
+            const descriptionMatch =
+                recipe.description.toLowerCase().includes(lowerQuery);
 
+            return titleMatch || ingredientMatch || descriptionMatch;
+        });
+    };
 
+    /* ================= FILTER ================= */
 
+    const filterFavorites = (recipesList) => {
+        return recipesList.filter(recipe =>
+            favorites.includes(recipe.id)
+        );
+    };
 
+    const applyFilter = (recipesList, filterType) => {
 
+        switch (filterType) {
 
+            case "favorites":
+                return filterFavorites(recipesList);
 
+            default:
+                return recipesList;
+        }
+    };
 
+    /* ================= SORT ================= */
 
+    const applySort = (recipesList, sortType) => {
 
+        if (sortType === "title") {
+            return [...recipesList].sort((a, b) =>
+                a.title.localeCompare(b.title)
+            );
+        }
 
+        return recipesList;
+    };
 
+    /* ================= COUNTER ================= */
 
+    const updateCounter = (visible, total) => {
+        recipeCounter.textContent =
+            `Showing ${visible} of ${total} recipes`;
+    };
 
+    /* ================= FAVORITES ================= */
 
+    const toggleFavorite = (id) => {
 
+        if (favorites.includes(id)) {
+            favorites = favorites.filter(f => f !== id);
+        } else {
+            favorites.push(id);
+        }
 
+        localStorage.setItem(
+            "recipeFavorites",
+            JSON.stringify(favorites)
+        );
 
+        updateDisplay();
+    };
 
+    /* ================= UPDATE DISPLAY ================= */
 
+    const updateDisplay = () => {
 
+        let result = [...recipes];
 
+        // Search
+        result = applySearch(result, searchQuery);
 
+        // Filter
+        result = applyFilter(result, activeFilter);
 
+        // Sort
+        result = applySort(result, activeSort);
 
+        // Counter
+        updateCounter(result.length, recipes.length);
 
+        // Render
+        renderRecipes(result);
+    };
 
+    /* ================= EVENT LISTENERS ================= */
 
+    // Search with debounce
+    searchInput.addEventListener("input", (e) => {
 
+        clearTimeout(debounceTimer);
 
+        debounceTimer = setTimeout(() => {
+            searchQuery = e.target.value.trim();
+            updateDisplay();
+        }, 300);
+    });
 
+    // Clear search
+    clearSearchBtn.addEventListener("click", () => {
+        searchInput.value = "";
+        searchQuery = "";
+        updateDisplay();
+    });
 
+    // Favorite click using delegation
+    document.addEventListener("click", (e) => {
 
+        if (e.target.matches(".favorite-btn")) {
+            const id = Number(e.target.dataset.recipeId);
+            toggleFavorite(id);
+        }
+    });
 
+    /* ================= INIT ================= */
 
+    const init = () => {
+        updateDisplay();
+        console.log("Recipe App Loaded");
+    };
 
+    init();
 
-
-
-
-
-
-
-
-
-
+})();
